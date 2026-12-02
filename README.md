@@ -1,10 +1,14 @@
 # PocketPantry
 
-**Name:** Gio Joseph Al Achkar
-**Student ID:** 202400847
-**Course:** GIN528 Mobile Programming, Final Exam Part 1 (take-home)
+- **Name:** Gio Joseph Al Achkar
+- **Student ID:** 202400847
+- **Course:** GIN528 Mobile Programming, Final Exam Part 1 (take-home)
 
 PocketPantry lets you record the food you have at home and shows what expires soon, so you use it in time.
+
+**Links:**
+[Android APK](https://drive.google.com/file/d/1cFxuC1iGTUInLSWJQCcYSRwIcCXo_KZN/view?usp=sharing) ·
+[Screen recording](https://drive.google.com/file/d/1qjetU07_RdRikYw3xw6tR9K1kjVnLpzn/view?usp=sharing)
 
 ## My three rules
 

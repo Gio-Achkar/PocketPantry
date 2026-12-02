@@ -65,6 +65,30 @@ void main() {
     expect(store.items, isEmpty);
   });
 
+  testWidgets('a valid form adds the item and goes back to the list', (tester) async {
+    await tester.pumpWidget(PocketPantryApp(store: store));
+    await tester.tap(find.text('Add item'));
+    await tester.pumpAndSettle();
+
+    // Fill a valid form: name, today's date from the date picker, price.
+    await tester.enterText(find.widgetWithText(TextFormField, 'Name'), 'Rice');
+    await tester.tap(find.widgetWithText(TextFormField, 'Expiry date'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Price'), '2');
+
+    await tester.tap(find.text('Save item'));
+    await tester.pumpAndSettle();
+
+    // Back on the list with the new item.
+    expect(store.items.length, 1);
+    expect(store.items.first.name, 'Rice');
+    expect(find.text('PocketPantry (1)'), findsOneWidget);
+    expect(find.text('today'), findsOneWidget);
+    expect(find.text('2.00 USD'), findsOneWidget);
+  });
+
   testWidgets('delete asks first; Cancel keeps the item, Delete removes it', (tester) async {
     await store.add(item('1', 'Yogurt', 3));
     await tester.pumpWidget(PocketPantryApp(store: store));

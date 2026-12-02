@@ -28,9 +28,25 @@ class PantryListScreen extends StatelessWidget {
       builder: (context, _) {
         final today = DateTime.now();
         final items = sortItems(store.items, today);
+        final statuses = [
+          for (final item in items) statusFor(daysLeft(item.expiryDate, today)),
+        ];
 
         return Scaffold(
-          appBar: AppBar(title: Text('PocketPantry (${items.length})')),
+          appBar: AppBar(
+            title: Text('PocketPantry (${items.length})'),
+            // The summary chips sit inside the teal header, under the title.
+            // They are hidden when the pantry is empty.
+            bottom: items.isEmpty
+                ? null
+                : PreferredSize(
+                    preferredSize: const Size.fromHeight(44),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                      child: SummaryStrip(statuses: statuses),
+                    ),
+                  ),
+          ),
           body: items.isEmpty
               ? const _EmptyPantry()
               : _ItemList(store: store, items: items, today: today),
@@ -58,19 +74,13 @@ class _ItemList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statuses = [
-      for (final item in items) statusFor(daysLeft(item.expiryDate, today)),
-    ];
-
     return ListView.separated(
       // Bottom padding so the last card is not hidden behind the button.
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-      itemCount: items.length + 1,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+      itemCount: items.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
-        // The first row is the summary, the others are the items.
-        if (index == 0) return SummaryStrip(statuses: statuses);
-        final item = items[index - 1];
+        final item = items[index];
         return _ItemCard(
           item: item,
           today: today,
@@ -109,7 +119,7 @@ class _ItemCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

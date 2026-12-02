@@ -28,10 +28,15 @@ String? validateExpiry(
   return null;
 }
 
+/// The highest price allowed. Far above any real pantry item, and it keeps
+/// the price short enough to always fit in a list row.
+const double maxPrice = 10000;
+
 /// Digits, optionally followed by "." or "," and more digits, e.g. 3, 3.5, 3,50.
 final _numberPattern = RegExp(r'^-?\d+([.,]\d+)?$');
 
-/// Rule C (price): required, a number >= 0, at most 2 decimals.
+/// Rule C (price): required, a number >= 0 (and at most [maxPrice]),
+/// at most 2 decimals.
 String? validatePrice(String? value) {
   final text = (value ?? '').trim();
   if (text.isEmpty) return 'Price is required';
@@ -39,6 +44,7 @@ String? validatePrice(String? value) {
 
   final price = parsePrice(text)!;
   if (price < 0) return 'Price cannot be negative';
+  if (price > maxPrice) return 'Price must be at most 10000 USD';
 
   final parts = text.split(RegExp('[.,]'));
   if (parts.length == 2 && parts[1].length > 2) return 'Use at most 2 decimals';

@@ -57,6 +57,11 @@ void main() {
       expect(validatePrice('-1'), 'Price cannot be negative');
     });
 
+    test('is at most 10000', () {
+      expect(validatePrice('10000'), isNull);
+      expect(validatePrice('10000.01'), 'Price must be at most 10000 USD');
+    });
+
     test('has at most 2 decimals', () {
       expect(validatePrice('2.345'), 'Use at most 2 decimals');
     });

@@ -28,7 +28,7 @@ I chose **Flutter** (Dart) because:
 
 - one codebase runs on Android and iOS, and `flutter build apk` builds the Android APK locally;
 - the Material 3 widgets (forms with validators, date picker, dialogs, cards) cover every screen of this app
-  without extra UI libraries, including light and dark themes;
+  without extra UI libraries;
 - `flutter test` runs unit tests on plain Dart code with no device needed, so the status and sort rules are easy to test;
 - hot reload makes building the UI fast.
 

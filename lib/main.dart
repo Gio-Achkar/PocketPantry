@@ -6,7 +6,7 @@ import 'screens/pantry_list_screen.dart';
 import 'theme.dart';
 
 Future<void> main() async {
-  // Needed before using plugins (shared_preferences) before runApp().
+  // Needed because a plugin (shared_preferences) is used before runApp().
   WidgetsFlutterBinding.ensureInitialized();
 
   // Load the saved items once, before the first screen is shown.
@@ -26,10 +26,7 @@ class PocketPantryApp extends StatelessWidget {
     return MaterialApp(
       title: 'PocketPantry',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
-      // Follow the phone's light/dark setting.
-      themeMode: ThemeMode.system,
+      theme: buildTheme(),
       home: PantryListScreen(store: store),
     );
   }

@@ -25,6 +25,9 @@ class BarcodeService {
 
   final http.Client _client;
 
+  /// Closes the HTTP connection. Called when the form screen is closed.
+  void dispose() => _client.close();
+
   Future<LookupResult> lookUp(String barcode) async {
     // https://world.openfoodfacts.org/api/v2/product/<barcode>.json?fields=product_name
     final url = Uri.https(

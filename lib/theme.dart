@@ -5,8 +5,10 @@ import 'logic/expiry_rules.dart';
 /// The brand color. Material 3 builds the whole color scheme from it.
 const Color brandSeed = Colors.teal;
 
-/// Fixed status colors, the same in light and dark mode:
-/// Expired = red, Soon = orange, OK = green.
+/// Slightly off-white page background, so the tinted cards stand out.
+const Color pageBackground = Color(0xFFF6F8F8);
+
+/// Fixed status colors: Expired = red, Soon = orange, OK = green.
 Color statusColor(ExpiryStatus status) {
   switch (status) {
     case ExpiryStatus.expired:
@@ -18,26 +20,42 @@ Color statusColor(ExpiryStatus status) {
   }
 }
 
-/// Builds the light or dark theme of the app from the same brand color.
-ThemeData buildTheme(Brightness brightness) {
-  final colorScheme = ColorScheme.fromSeed(
-    seedColor: brandSeed,
-    brightness: brightness,
-  );
+/// The app's single (light) theme.
+ThemeData buildTheme() {
+  final colorScheme = ColorScheme.fromSeed(seedColor: brandSeed);
+  final primary = colorScheme.primary;
 
   return ThemeData(
     colorScheme: colorScheme,
-    appBarTheme: const AppBarTheme(centerTitle: false),
+    scaffoldBackgroundColor: pageBackground,
+    // Teal header with white text on every screen.
+    appBarTheme: AppBarTheme(
+      backgroundColor: primary,
+      foregroundColor: colorScheme.onPrimary,
+      centerTitle: false,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      titleTextStyle: TextStyle(
+        color: colorScheme.onPrimary,
+        fontSize: 24,
+        fontWeight: FontWeight.bold,
+      ),
+    ),
+    // Cards: a very light teal tint (7% of the brand color over white)
+    // with a thin teal border.
     cardTheme: CardThemeData(
       elevation: 0,
       margin: EdgeInsets.zero,
-      color: colorScheme.surfaceContainerLow,
+      color: Color.alphaBlend(primary.withValues(alpha: 0.07), Colors.white),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: colorScheme.outlineVariant),
+        side: BorderSide(color: primary.withValues(alpha: 0.18)),
       ),
     ),
+    // White input fields on the off-white page.
     inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: Colors.white,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
     ),
   );

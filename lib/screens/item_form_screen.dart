@@ -39,6 +39,10 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
   /// After the first press on Save, fields are checked again while typing.
   bool _triedToSave = false;
 
+  /// True while the item is being saved; disables Save so a double tap
+  /// cannot add the same item twice.
+  bool _saving = false;
+
   bool get _isAdding => widget.item == null;
 
   @override
@@ -56,6 +60,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
 
   @override
   void dispose() {
+    _barcodeService.dispose();
     _barcodeController.dispose();
     _nameController.dispose();
     _dateController.dispose();
@@ -117,10 +122,12 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
   }
 
   Future<void> _save() async {
+    if (_saving) return; // Already saving (e.g. a double tap).
     setState(() => _triedToSave = true);
     // validate() runs every validator and shows the messages; stop if any fails.
     if (!_formKey.currentState!.validate()) return;
 
+    setState(() => _saving = true);
     final item = PantryItem(
       // A new item gets a unique id from the current time.
       id: widget.item?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
@@ -169,6 +176,15 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
                     ),
                     keyboardType: TextInputType.number,
                     textInputAction: TextInputAction.search,
+                    // Editing the barcode hides the message of the last lookup.
+                    onChanged: (_) {
+                      if (_lookupError != null || _lookupSucceeded) {
+                        setState(() {
+                          _lookupError = null;
+                          _lookupSucceeded = false;
+                        });
+                      }
+                    },
                     onFieldSubmitted: (_) {
                       if (!_lookingUp) _lookUpBarcode();
                     },
@@ -238,7 +254,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
             ),
             const SizedBox(height: 24),
             FilledButton.icon(
-              onPressed: _save,
+              onPressed: _saving ? null : _save,
               icon: const Icon(Icons.check),
               label: Text(_isAdding ? 'Save item' : 'Save changes'),
               style: FilledButton.styleFrom(

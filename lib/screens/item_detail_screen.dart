@@ -9,7 +9,7 @@ import '../widgets/status_pill.dart';
 import 'item_form_screen.dart';
 
 /// Shows all the fields of one item, with Edit and Delete buttons.
-class ItemDetailScreen extends StatelessWidget {
+class ItemDetailScreen extends StatefulWidget {
   const ItemDetailScreen({super.key, required this.store, required this.itemId});
 
   final PantryStore store;
@@ -17,6 +17,18 @@ class ItemDetailScreen extends StatelessWidget {
   /// The id (not the item itself) so the screen always shows the latest
   /// version from the store, e.g. right after editing.
   final String itemId;
+
+  @override
+  State<ItemDetailScreen> createState() => _ItemDetailScreenState();
+}
+
+class _ItemDetailScreenState extends State<ItemDetailScreen> {
+  /// The last version of the item that was shown. After a delete the item is
+  /// no longer in the store, so the screen keeps showing this one while it
+  /// slides away (instead of flashing an empty page).
+  PantryItem? _shownItem;
+
+  PantryStore get store => widget.store;
 
   void _openEditForm(BuildContext context, PantryItem item) {
     Navigator.of(context).push(
@@ -31,7 +43,6 @@ class ItemDetailScreen extends StatelessWidget {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text('Delete ${item.name}?'),
-        content: const Text('This item will be removed from your pantry.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -48,10 +59,10 @@ class ItemDetailScreen extends StatelessWidget {
       ),
     );
 
-    if (confirmed == true) {
+    if (confirmed == true && context.mounted) {
+      // Go back to the list, then delete; the list updates by itself.
+      Navigator.of(context).pop();
       await store.delete(item.id);
-      // Go back to the list.
-      if (context.mounted) Navigator.of(context).pop();
     }
   }
 
@@ -60,8 +71,10 @@ class ItemDetailScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: store,
       builder: (context, _) {
-        final item = store.findById(itemId);
-        // The item was just deleted and the screen is closing.
+        // Latest version from the store, or the last one shown if it was
+        // just deleted.
+        _shownItem = store.findById(widget.itemId) ?? _shownItem;
+        final item = _shownItem;
         if (item == null) return const Scaffold();
 
         final theme = Theme.of(context);
@@ -83,7 +96,7 @@ class ItemDetailScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  StatusPill(status: statusFor(days)),
+                  StatusPill(status: statusFor(days), large: true),
                 ],
               ),
               const SizedBox(height: 16),
@@ -97,7 +110,8 @@ class ItemDetailScreen extends StatelessWidget {
                     ),
                     _InfoRow(
                       icon: Icons.schedule,
-                      label: 'Expires',
+                      // "Expired 2 days ago" / "Expires in 3 days".
+                      label: days < 0 ? 'Expired' : 'Expires',
                       value: daysText(days),
                     ),
                     _InfoRow(
@@ -163,10 +177,29 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return ListTile(
-      leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
-      title: Text(label),
-      subtitle: Text(value, style: Theme.of(context).textTheme.bodyLarge),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      leading: Icon(icon, size: 28, color: theme.colorScheme.primary),
+      // Small grey label above a larger, darker value.
+      title: Text(
+        label.toUpperCase(),
+        style: theme.textTheme.labelLarge?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+          letterSpacing: 0.8,
+        ),
+      ),
+      subtitle: Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Text(
+          value,
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: theme.colorScheme.onSurface,
+            fontSize: 19,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
     );
   }
 }

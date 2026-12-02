@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../data/pantry_store.dart';
 import '../logic/validators.dart';
 import '../models/pantry_item.dart';
+import '../services/barcode_service.dart';
 
 /// Add / Edit screen. When [item] is null it adds a new item, otherwise it
 /// edits [item].
@@ -20,11 +21,20 @@ class ItemFormScreen extends StatefulWidget {
 
 class _ItemFormScreenState extends State<ItemFormScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _barcodeService = BarcodeService();
+  final _barcodeController = TextEditingController();
   final _nameController = TextEditingController();
   final _dateController = TextEditingController();
   final _priceController = TextEditingController();
 
   DateTime? _expiryDate;
+
+  /// True while the barcode lookup is waiting for the web service.
+  bool _lookingUp = false;
+
+  /// Message under the barcode field after a lookup ("Product not found", ...).
+  String? _lookupError;
+  bool _lookupSucceeded = false;
 
   /// After the first press on Save, fields are checked again while typing.
   bool _triedToSave = false;
@@ -37,6 +47,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
     // When editing, fill the form with the current values.
     final item = widget.item;
     if (item != null) {
+      _barcodeController.text = item.barcode ?? '';
       _nameController.text = item.name;
       _priceController.text = item.price.toStringAsFixed(2);
       _setExpiryDate(item.expiryDate);
@@ -45,6 +56,7 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
 
   @override
   void dispose() {
+    _barcodeController.dispose();
     _nameController.dispose();
     _dateController.dispose();
     _priceController.dispose();
@@ -54,6 +66,38 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
   void _setExpiryDate(DateTime date) {
     _expiryDate = date;
     _dateController.text = DateFormat('d MMM yyyy').format(date);
+  }
+
+  /// Calls Open Food Facts and fills the name with the product name.
+  Future<void> _lookUpBarcode() async {
+    final barcode = _barcodeController.text.trim();
+    if (barcode.isEmpty) {
+      setState(() => _lookupError = 'Enter a barcode first');
+      return;
+    }
+
+    // Show the progress indicator and disable the button while waiting.
+    setState(() {
+      _lookingUp = true;
+      _lookupError = null;
+      _lookupSucceeded = false;
+    });
+
+    final result = await _barcodeService.lookUp(barcode);
+    if (!mounted) return; // The user left the screen while waiting.
+
+    setState(() {
+      _lookingUp = false;
+      switch (result) {
+        case ProductFound(:final name):
+          _nameController.text = name;
+          _lookupSucceeded = true;
+        case ProductNotFound():
+          _lookupError = 'Product not found';
+        case LookupFailed():
+          _lookupError = 'No connection, try again';
+      }
+    });
   }
 
   Future<void> _pickDate() async {
@@ -83,7 +127,10 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
       name: _nameController.text.trim(),
       expiryDate: _expiryDate!,
       price: parsePrice(_priceController.text)!,
-      barcode: widget.item?.barcode,
+      // An empty barcode field is saved as "no barcode".
+      barcode: _barcodeController.text.trim().isEmpty
+          ? null
+          : _barcodeController.text.trim(),
     );
 
     if (_isAdding) {
@@ -106,6 +153,45 @@ class _ItemFormScreenState extends State<ItemFormScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: _barcodeController,
+                    decoration: InputDecoration(
+                      labelText: 'Barcode (optional)',
+                      prefixIcon: const Icon(Icons.qr_code_scanner),
+                      errorText: _lookupError,
+                      helperText: _lookupSucceeded
+                          ? 'Name filled from Open Food Facts'
+                          : null,
+                    ),
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.search,
+                    onFieldSubmitted: (_) {
+                      if (!_lookingUp) _lookUpBarcode();
+                    },
+                  ),
+                ),
+                const SizedBox(width: 12),
+                SizedBox(
+                  height: 56,
+                  child: FilledButton.tonal(
+                    // null disables the button while the lookup is running.
+                    onPressed: _lookingUp ? null : _lookUpBarcode,
+                    child: _lookingUp
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Look up'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
             TextFormField(
               controller: _nameController,
               decoration: const InputDecoration(

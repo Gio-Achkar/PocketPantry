@@ -5,6 +5,7 @@ import '../logic/expiry_rules.dart';
 import '../models/pantry_item.dart';
 import '../widgets/status_pill.dart';
 import '../widgets/summary_strip.dart';
+import 'item_detail_screen.dart';
 import 'item_form_screen.dart';
 
 /// Home screen: the sorted list of items.
@@ -32,7 +33,7 @@ class PantryListScreen extends StatelessWidget {
           appBar: AppBar(title: Text('PocketPantry (${items.length})')),
           body: items.isEmpty
               ? const _EmptyPantry()
-              : _ItemList(items: items, today: today),
+              : _ItemList(store: store, items: items, today: today),
           floatingActionButton: FloatingActionButton.extended(
             onPressed: () => _openAddForm(context),
             icon: const Icon(Icons.add),
@@ -45,8 +46,13 @@ class PantryListScreen extends StatelessWidget {
 }
 
 class _ItemList extends StatelessWidget {
-  const _ItemList({required this.items, required this.today});
+  const _ItemList({
+    required this.store,
+    required this.items,
+    required this.today,
+  });
 
+  final PantryStore store;
   final List<PantryItem> items;
   final DateTime today;
 
@@ -64,7 +70,16 @@ class _ItemList extends StatelessWidget {
       itemBuilder: (context, index) {
         // The first row is the summary, the others are the items.
         if (index == 0) return SummaryStrip(statuses: statuses);
-        return _ItemCard(item: items[index - 1], today: today);
+        final item = items[index - 1];
+        return _ItemCard(
+          item: item,
+          today: today,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => ItemDetailScreen(store: store, itemId: item.id),
+            ),
+          ),
+        );
       },
     );
   }
@@ -72,10 +87,17 @@ class _ItemList extends StatelessWidget {
 
 /// One row of the list: name + status label, then days text + price.
 class _ItemCard extends StatelessWidget {
-  const _ItemCard({required this.item, required this.today});
+  const _ItemCard({
+    required this.item,
+    required this.today,
+    required this.onTap,
+  });
 
   final PantryItem item;
   final DateTime today;
+
+  /// Opens the detail screen.
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -85,7 +107,7 @@ class _ItemCard extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: null,
+        onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(

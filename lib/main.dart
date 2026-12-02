@@ -1,13 +1,25 @@
 import 'package:flutter/material.dart';
 
+import 'data/pantry_storage.dart';
+import 'data/pantry_store.dart';
+import 'screens/pantry_list_screen.dart';
 import 'theme.dart';
 
-void main() {
-  runApp(const PocketPantryApp());
+Future<void> main() async {
+  // Needed before using plugins (shared_preferences) before runApp().
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Load the saved items once, before the first screen is shown.
+  final store = PantryStore(PantryStorage());
+  await store.load();
+
+  runApp(PocketPantryApp(store: store));
 }
 
 class PocketPantryApp extends StatelessWidget {
-  const PocketPantryApp({super.key});
+  const PocketPantryApp({super.key, required this.store});
+
+  final PantryStore store;
 
   @override
   Widget build(BuildContext context) {
@@ -18,10 +30,7 @@ class PocketPantryApp extends StatelessWidget {
       darkTheme: buildTheme(Brightness.dark),
       // Follow the phone's light/dark setting.
       themeMode: ThemeMode.system,
-      home: Scaffold(
-        appBar: AppBar(title: const Text('PocketPantry')),
-        body: const Center(child: Text('Your pantry is empty')),
-      ),
+      home: PantryListScreen(store: store),
     );
   }
 }

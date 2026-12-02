@@ -21,6 +21,20 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  # Build-time tool only: generates the app icon in every size from one image
+  # (run once with `dart run flutter_launcher_icons`).
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
+
+# App icon settings for flutter_launcher_icons.
+flutter_launcher_icons:
+  image_path: "assets/icon/app_icon.jpg"
+  android: "ic_launcher"
+  ios: true
+  remove_alpha_ios: true
+  # Android adaptive icon: the basket image on the same teal as its background,
+  # so it fits round and rounded-square icon shapes.
+  adaptive_icon_background: "#066A66"
+  adaptive_icon_foreground: "assets/icon/app_icon.jpg"
